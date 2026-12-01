@@ -1,17 +1,17 @@
 bundle: .github/red-skills/release.bundle.mjs
-bundleSha256: 4b1c7a15b0d37c37cfdfbe717a7a49affec95ce0a11184671bcdc1c1cd6d0af5
-bundleBytes: 354133
-sourceTreeSha256: 6e1e830c18eb7b1bdd7db16caf798e8ba23edf9411011a773b355706c9904429
+bundleSha256: bb331704dc2ada095cc6f86adf1575a664239ffc7b996b6d9bd358021f5f80bf
+bundleBytes: 354441
+sourceTreeSha256: 26e9670a3f0d6b915eabff97fa0afb767b52689aff5082e616e77ab495f8a44f
 refreshCommand: "pnpm -C apps/release vendor:refresh"
 toolchain:
   esbuild: 0.24.2
-  node: v24.15.0
+  node: v22.23.5
 sources[30]{path,sha256}:
   apps/release/src/changeset-queue.ts,a6d036a332ba769f3469207cf1d3b4764a5e637b1f1ed13716be16afb22b6c98
-  apps/release/src/cli.ts,3d5aa562b504b60e4775e2daa910f19144f60e1dfb13ad773cd039af48bebf18
+  apps/release/src/cli.ts,b32488c90bfc76eb7b4b53f70b76307a186ca9ff63346f283533c52364aec1d7
   apps/release/src/github-release-adapter.ts,f2f1b6cc13c88d9868d63e80f26469d534b7a24ffb92948e140ef2b92fdf14e7
   apps/release/src/release-artifacts.ts,e59f741882bad44a8aa3ad1a10dd635368ad30898279a9aa92cf458ed5fe97ad
-  apps/release/src/release-engine.ts,64edf709ba600aa2df4897b1cc602cfd6fec04c19787ba3baa7a93a4d8a9a6ff
+  apps/release/src/release-engine.ts,e112aa49ca66082e9cb7866c6db814e439ecfd06dc1ad2ad9f73d02f51985cf0
   apps/release/src/release-publication.ts,94afb963538cc2a0744a449f7316b8a08d4d1ee07749c019af448d0d8c178c2f
   apps/release/src/release-wait.ts,ffe1d0886a3f64c4c2faca8de126c7f0995aac46d6564d0b74b824f03a12c77b
   apps/release/src/status.ts,aba5ea25f73efd641c05af661d482807827aa35dda41958726ae3d008c5f7d11
