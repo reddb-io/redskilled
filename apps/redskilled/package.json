@@ -1,6 +1,6 @@
 {
   "name": "@reddb-io/redskilled",
-  "version": "4.8.1",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "exports": {
