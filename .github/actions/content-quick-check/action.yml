@@ -1,0 +1,16 @@
+name: RedSkills content quick checks
+description: Check changed whitespace, workflow syntax, manifests and the content repository's CI cost policy.
+runs:
+  using: composite
+  steps:
+    - name: Check changed whitespace
+      shell: bash
+      run: git diff --check HEAD^ HEAD
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Validate workflows and manifests
+      shell: bash
+      run: |
+        python -m pip install --disable-pip-version-check PyYAML==6.0.3
+        python "$GITHUB_ACTION_PATH/../../scripts/quick-check.py" --content

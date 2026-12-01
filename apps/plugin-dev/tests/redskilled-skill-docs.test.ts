@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ async function readRepoFile(path: string): Promise<string> {
 describe("redskilled operator skill (#3249)", () => {
   it("registers the per-machine skill in every source inventory", async () => {
     const [manifestText, rootReadme, bucketReadme, askRed] = await Promise.all([
-      readRepoFile("plugins/dev/.claude-plugin/plugin.json"),
+      readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8"),
       readRepoFile("README.md"),
       readRepoFile("plugins/dev/skills/engineering/README.md"),
       readRepoFile("plugins/dev/skills/engineering/ask-red/SKILL.md"),

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Fast repository sanity and the on-demand Actions cost policy."""
+import argparse
 import json
 from pathlib import Path
 import tomllib
 import yaml
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--content", action="store_true", help="validate the RedSkills content repository")
+args = parser.parse_args()
 root = Path.cwd()
-metadata = ['red-comment-respond.yml', 'red-issues-needs-triage.yml', 'red-reactive-mechanical.yml', 'red-release.yml']
+metadata = [] if args.content else ['red-comment-respond.yml', 'red-issues-needs-triage.yml', 'red-reactive-mechanical.yml', 'red-release.yml']
 for path in [root / "package.json", *root.glob("packages/*/package.json"), *root.glob("apps/*/package.json")]:
     if path.is_file():
         json.loads(path.read_text(encoding="utf-8-sig"))

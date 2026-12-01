@@ -158,6 +158,13 @@ description: Test init skill.
     await writeFile(join(root, "dist/memory.bundle.min.mjs"), "// memory runtime\n", "utf8");
     await writeFile(join(root, "dist/memory-tokenizer.asset.cjs"), "// tokenizer ranks\n", "utf8");
 
+    // Workers retain optional entries at the old paths even when Pi only
+    // advertises the public buckets.
+    await mkdir(join(root, "plugins/dev/skills/misc/worker-helper"), { recursive: true });
+    await writeFile(join(root, "plugins/dev/skills/misc/worker-helper/SKILL.md"), "# Worker helper");
+    await writeJson(join(root, "plugins/dev/redskilled-skills.json"), {
+      skills: ["./skills/misc/worker-helper"],
+    });
     await buildPiPackages({ root });
 
     // npm-ready package.json shape
@@ -196,6 +203,9 @@ description: Test init skill.
     // package must be publishable. Verifying via negation: there is no
     // truthy `private` key.
     expect(devPkg.private).not.toBe(true);
+    expect(await readFile(join(root, "packaging/pi/dev/skills/misc/worker-helper/SKILL.md"), "utf8"))
+      .toBe("# Worker helper");
+    expect(devPkg.files).toContain("redskilled-skills.json");
     expect(devPkg.pi.skills).toEqual([
       "./skills/engineering/*/SKILL.md",
       "./skills/knowledge/*/SKILL.md",

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync, readdirSync, lstatSync } from 'node:fs';
-import { resolve, relative, join } from 'node:path';
+import { resolve, relative, join, sep } from 'node:path';
 const root = resolve(process.argv[2] ?? '.');
 const errors = [];
 function visit(dir) {
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name), rel = relative(root, path);
+    const path = join(dir, name), rel = relative(root, path).split(sep).join('/');
     if (['.git', 'node_modules'].includes(name) || rel.startsWith('.red/tmp') || rel.startsWith('.red/state')) continue;
     const stat = lstatSync(path);
     if (stat.isSymbolicLink()) { errors.push(`${rel}: symlinks are not declarative content`); continue; }

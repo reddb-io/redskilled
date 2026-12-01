@@ -120,7 +120,13 @@ async function stagePackage({ root, pluginDir, claudePlugin, packagingDir, misma
   if (!process.env.RED_BUILD_VERSION && !process.env.RED_RELEASE_VERSION && existsSync(join(root, "package.json"))) {
     packageJson.version = (await readJson(join(root, "package.json"))).version;
   }
-  const buckets = deriveBucketList(claudePlugin.skills);
+  const compatibilityCatalog = join(pluginRoot, "redskilled-skills.json");
+  const runtimeSkills = existsSync(compatibilityCatalog)
+    ? (await readJson(compatibilityCatalog)).skills
+    : [];
+  // Pi discovers the public buckets from package.json. Workers need their original
+  // skill paths and helper files in the same tarball, including custom allowlists.
+  const buckets = deriveBucketList([...(claudePlugin.skills ?? []), ...runtimeSkills]);
 
   if (buckets.length === 0) {
     throw new Error(`${pluginName}: no published skill buckets to stage`);
@@ -135,6 +141,12 @@ async function stagePackage({ root, pluginDir, claudePlugin, packagingDir, misma
   );
 
   // 2. Stage skills/<bucket>/ for each published bucket
+  for (const bucket of PUBLISHED_BUCKETS.filter(name => !buckets.includes(name))) {
+    const retired = join(targetDir, "skills", bucket);
+    if (!existsSync(retired)) continue;
+    if (check) mismatches.push({ path: retired, bytes: "", note: ["obsolete skill bucket"] });
+    else await rm(retired, { recursive: true, force: true });
+  }
   for (const bucket of buckets) {
     const sourceBucket = join(pluginRoot, "skills", bucket);
     const targetBucket = join(targetDir, "skills", bucket);
@@ -224,7 +236,7 @@ async function stagePackage({ root, pluginDir, claudePlugin, packagingDir, misma
   // auto-generated "no description" stub.
   await writeGenerated(
     join(targetDir, "README.md"),
-    renderPackageReadme({ pluginName, packageJson, buckets }),
+    renderPackageReadme({ pluginName, packageJson, buckets: deriveBucketList(claudePlugin.skills) }),
     check,
     mismatches,
   );

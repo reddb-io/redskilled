@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -42,7 +43,7 @@ describe("repo invariant guard briefs", () => {
 
   it("publishes both briefs through the manifest and skill indexes", async () => {
     const [manifestSource, rootReadme, bucketReadme, router] = await Promise.all([
-      readRepoFile("plugins/dev/.claude-plugin/plugin.json"),
+      readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8"),
       readRepoFile("README.md"),
       readRepoFile("plugins/dev/skills/engineering/README.md"),
       readRepoFile("plugins/dev/skills/engineering/ask-red/SKILL.md"),

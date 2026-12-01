@@ -11,7 +11,7 @@
  * All file IO is concentrated here so the planner modules stay pure
  * and the CLI is a thin caller.
  */
-import { mkdirSync, symlinkSync, writeFileSync, copyFileSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync, copyFileSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { buildProviderBlock, type OpencodeConfig } from "./provider-block.js";
 import {
@@ -122,6 +122,11 @@ export function writeEmit(plan: EmitPlan, options: EmitOptions): void {
     );
 
     // 2. skill symlinks/copies
+    // This is the generator-owned dist tree. Rebuild its skills on success so
+    // an upgrade cannot reinstall retired skills or write through an old symlink.
+    if (skills.errors.length === 0 && existsSync(join(options.pluginsRoot, plugin, "redskilled-skills.json"))) {
+      rmSync(join(pluginRoot, ".opencode", "skills"), { recursive: true, force: true });
+    }
     for (const sp of skills.plans) {
       const target = join(pluginRoot, ".opencode", sp.target);
       mkdirSync(dirname(target), { recursive: true });
@@ -143,6 +148,15 @@ export function writeEmit(plan: EmitPlan, options: EmitOptions): void {
       }
     }
 
+    // These generated adapters belonged to the old Dev profile. A new profile can
+    // drop either event while reusing the same output directory.
+    if (existsSync(join(options.pluginsRoot, plugin, "worker-hooks"))) {
+      for (const target of ["plugin/session-start.ts", "plugin/pre-tool-use.ts"]) {
+        if (!hooks.some(hook => hook.target === target)) {
+          rmSync(join(pluginRoot, ".opencode", target), { force: true });
+        }
+      }
+    }
     // 3. hook → event modules
     for (const hp of hooks) {
       const target = join(pluginRoot, ".opencode", hp.target);
