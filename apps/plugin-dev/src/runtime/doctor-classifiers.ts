@@ -1,4 +1,4 @@
-import { operatorSkillCatalogPath } from "./dev-skill-catalog.js";
+import { operatorSkillCatalogPath } from "@reddb-io/shared/dev-skill-catalog.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";

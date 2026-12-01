@@ -1,4 +1,4 @@
-import { operatorSkillCatalogPath } from "./dev-skill-catalog.js";
+import { operatorSkillCatalogPath } from "@reddb-io/shared/dev-skill-catalog.js";
 import {
   cpSync,
   existsSync,

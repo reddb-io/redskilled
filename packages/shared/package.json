@@ -29,6 +29,7 @@
     "./log.js": "./log.ts",
     "./optional-mcp.js": "./optional-mcp.ts",
     "./outcome-event.js": "./outcome-event.ts",
+    "./dev-skill-catalog.js": "./dev-skill-catalog.ts",
     "./plugin-gate.js": "./plugin-gate.ts",
     "./project-identity-resolve.js": "./project-identity-resolve.ts",
     "./project-identity.js": "./project-identity.ts",

@@ -22,6 +22,7 @@ import {
   type SessionNotification,
 } from "@agentclientprotocol/sdk";
 import { declaredChildAgentEndpoint, type AcpAgentId, type AcpEndpoint } from "./acp-agent-catalog.js";
+import { installWorkerDevSkills } from "./acp-worker-skills.js";
 import { childAgentWorkspaceEnv, ensureChildAgentHome } from "./acp-agent-home.js";
 import { githubMethodDomain } from "./acp-github.js";
 import { publicationMethodDomain } from "./acp-publication.js";
@@ -140,6 +141,7 @@ export async function admitNativeAcpWorker(
   let launched: LaunchedWorker;
   try {
     await ensureChildAgentHome(runner);
+    if (workspace.baseCommit) await installWorkerDevSkills(workspace.worktreePath, runner);
     launched = options.startWorker(
       nativeWorkerSpec(session.project, workspace, endpoint, options.paths.runtimeDir, dispatch?.workerKind, runner),
     );

@@ -1,3 +1,4 @@
+import { DEFAULT_IMPLEMENTER_DEV_SKILLS } from "@reddb-io/shared/dev-skill-catalog.js";
 import { pluginEnabledInConfig } from "@reddb-io/shared/plugin-gate.js";
 import { parseConfigYaml } from "./config.js";
 
@@ -9,19 +10,7 @@ export type ImplementerPluginName = (typeof IMPLEMENTER_PLUGIN_NAMES)[number];
  * Operator/queue ownership flows (afk, go, triage, manager, dashboards, setup)
  * and the dev knowledge/productivity buckets stay out of the default payload.
  */
-export const DEFAULT_IMPLEMENTER_DEV_SKILLS = [
-  "code-review",
-  "context",
-  "diagnose",
-  "ground-truth",
-  "migrate-to-shoehorn",
-  "prototype",
-  "resolving-merge-conflicts",
-  "setup-pre-commit",
-  "tdd",
-  "verify",
-  "zoom-out",
-] as const;
+export { DEFAULT_IMPLEMENTER_DEV_SKILLS };
 
 export interface ImplementerSkill {
   plugin: ImplementerPluginName;
