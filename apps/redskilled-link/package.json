@@ -1,6 +1,6 @@
 {
   "name": "@reddb-io/redskilled-link",
-  "version": "4.8.1",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "Capability-scoped encrypted Mobile Host/Relay companion for redskilled.",
