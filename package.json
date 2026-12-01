@@ -1,6 +1,6 @@
 {
   "name": "redskilled",
-  "version": "4.7.3",
+  "version": "4.8.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.5.0",
