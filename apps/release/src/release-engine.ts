@@ -37,6 +37,7 @@ export const VERSION_PR_BRANCH = "red-release/version-pr";
 export type { ReleaseEngineGithub, VersionPullRequest, VersionPullRequestInput };
 
 export type ReleaseEngineEvent =
+  | { readonly kind: "version-pr-requested" }
   | { readonly kind: "push"; readonly commitAuthor: string }
   | { readonly kind: "release-candidate"; readonly number: number }
   | { readonly kind: "version-pr-merged"; readonly number: number };
@@ -83,6 +84,9 @@ export async function runReleaseEngine(
     return { kind: "ignored", reason: "release-bump" };
   }
   const config = readReleaseConfig(input.repoRoot);
+  if (input.event.kind === "version-pr-requested" && config.trigger !== "version-pr") {
+    throw new Error("Manual Version PR maintenance requires the version-pr release trigger");
+  }
   if (input.event.kind === "release-candidate") {
     if (!config.prerelease) throw new Error("RC graduation is disabled by release.prerelease");
     if (config.trigger !== "version-pr") {

@@ -72,6 +72,15 @@ describe("release status", () => {
 });
 
 describe("release workflow event", () => {
+  it("accepts the manual version-pr task only on main", () => {
+    for (const ref of ["main", "refs/heads/main"]) {
+      expect(releaseEventFromGithub("workflow_dispatch", {ref, inputs: {task: "version-pr"}}))
+        .toEqual({kind: "version-pr-requested"});
+    }
+    expect(() => releaseEventFromGithub("workflow_dispatch", {ref: "dev", inputs: {task: "version-pr"}})).toThrow();
+    expect(() => releaseEventFromGithub("workflow_dispatch", {ref: "main", inputs: {task: "watch"}})).toThrow();
+  });
+
   it("maps generated workflow push and merged Version-PR events to engine events", () => {
     expect(releaseEventFromGithub("push", {
       head_commit: { author: { name: "Contributor" } },

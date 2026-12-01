@@ -114,9 +114,13 @@ export async function runMain(
   return 0;
 }
 
-/** Translate the two generated workflow triggers into the engine's typed events. */
+/** Translate release workflow triggers into the engine's typed events. */
 export function releaseEventFromGithub(eventName: string, payload: unknown): ReleaseEngineEvent {
   if (!isRecord(payload)) throw new Error("GitHub event payload must be an object");
+  if (eventName === "workflow_dispatch" && isRecord(payload.inputs) && payload.inputs.task === "version-pr"
+      && (payload.ref === "main" || payload.ref === "refs/heads/main")) {
+    return { kind: "version-pr-requested" };
+  }
   if (eventName === "push") {
     const headCommit = payload.head_commit;
     const author = isRecord(headCommit) ? headCommit.author : undefined;
