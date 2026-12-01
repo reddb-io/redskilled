@@ -42,8 +42,12 @@ if grep -nE "authors\.push\('filipeforattini'\)|labelActors\.push\('filipeforatt
   fail "reusable-afk-attempt.yml still has a hardcoded maintainer fallback"
 fi
 
-grep -qF 'ref: ${{ github.event.pull_request.base.sha }}' .github/workflows/red-pr-review.yml ||
-  fail "red-pr-review.yml must checkout the base PR SHA before running the launcher"
+review=.github/workflows/red-pr-review.yml
+grep -qF "github.ref == 'refs/heads/main'" "$review" &&
+  grep -qF "gh api \"repos/\$GITHUB_REPOSITORY/pulls/\$PR_NUMBER\" --jq '.base.sha'" "$review" &&
+  grep -qF 'repository: ${{ github.repository }}' "$review" &&
+  grep -qF 'ref: ${{ steps.review-base.outputs.sha }}' "$review" ||
+  fail "manual PR review must resolve the PR base on GitHub and check out its SHA from this repository"
 
 grep -qF 'ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}' .github/workflows/red-comment-respond.yml ||
   fail "red-comment-respond.yml must checkout a base-repo ref before running the launcher"

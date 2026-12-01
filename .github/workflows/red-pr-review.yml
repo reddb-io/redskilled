@@ -33,15 +33,26 @@ permissions:
 
 jobs:
   review:
-    # Only the `ready-for-review` label triggers the advisory review.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Resolve the base commit of the requested pull request
+        id: review-base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 1
+          base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.base.sha')"
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: ${{ github.repository }}
-          ref: ${{ github.sha }}
+          ref: ${{ steps.review-base.outputs.sha }}
 
       - name: Compose pinned skills
         run: node scripts/prepare-skills.mjs && node scripts/build-pi-packages.mjs

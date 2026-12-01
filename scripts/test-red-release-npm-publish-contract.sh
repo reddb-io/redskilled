@@ -344,22 +344,23 @@ else
   fail "publish must no-op when the version is already on the registry (resumable release tail)"
 fi
 
-if grep -q '^  workflow_dispatch:$' "$WORKFLOW" &&
-   grep -q '^  schedule:$' "$WORKFLOW" &&
-   grep -q 'cron:' "$WORKFLOW"; then
-  pass "publish workflow has manual and scheduled retry triggers"
+# The publish and workspace jobs are opt-in (#34). Read the event keys from
+# the workflow trigger block so a schedule, tag push or PR cannot slip in.
+triggers() {
+  awk '/^on:$/ { active=1; next }
+       active && /^[^[:space:]#]/ { exit }
+       active && /^  [^[:space:]#]/ { print $1 }' "$1"
+}
+if [[ "$(triggers "$WORKFLOW")" == "workflow_dispatch:" ]]; then
+  pass "publication requires an explicit dispatch"
 else
-  fail "publish workflow must expose workflow_dispatch and schedule retry triggers"
+  fail "publish must run only on workflow_dispatch"
 fi
 
-# changesets/action writes its PR through RELEASE_PAT, so GitHub emits the
-# normal pull_request event. Keeping a push trigger for that branch would run
-# the workspace gate twice for the same Version Packages PR head.
-if grep -qF 'branches: [main, automation/toon-bump]' "$WORKSPACE_CI" &&
-   ! grep -qF 'changeset-release/main' "$WORKSPACE_CI"; then
-  pass "Version Packages PR relies on its PAT-authored pull_request checks"
+if [[ "$(triggers "$WORKSPACE_CI")" == "workflow_dispatch:" ]]; then
+  pass "workspace CI is opt-in for version PRs"
 else
-  fail "red-workspace-ci must not duplicate Version Packages PR checks with a push trigger"
+  fail "workspace CI must run only on workflow_dispatch"
 fi
 
 # Deferred tags form a FIFO publication queue. Publishing newest-first can move
@@ -387,20 +388,11 @@ else
   fail "a stale incomplete release must be skipped by the FIFO scan, not error the run"
 fi
 
-# ADR 0121: the tag is the publish trigger. A `push: branches` trigger would put
-# the publish back on every commit to main, which is exactly the design this
-# replaced.
-if grep -qE '^      - "v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+"$' "$WORKFLOW" &&
-   grep -q '^    tags:$' "$WORKFLOW"; then
-  pass "publish is triggered by a vX.Y.Z tag push"
+if grep -qF 'INPUT_TAG: ${{ inputs.tag }}' "$WORKFLOW" &&
+   grep -qF 'git checkout --detach "refs/tags/${{ steps.target.outputs.tag }}"' "$WORKFLOW"; then
+  pass "manual publication builds the resolved release tag"
 else
-  fail "publish must trigger on a vX.Y.Z tag push"
-fi
-
-if grep -qE '^    branches:' "$WORKFLOW"; then
-  fail "publish must not trigger on a branch push"
-else
-  pass "publish does not trigger on a branch push"
+  fail "manual publication must build the resolved immutable tag"
 fi
 
 if grep -qF 'release_complete()' "$WORKFLOW" &&
