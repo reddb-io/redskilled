@@ -170,10 +170,21 @@ current="$set_root"
 [ -f "$current/plugins/memory/scripts/bootstrap.mjs" ] || fail "materialised memory plugin has no scripts/bootstrap.mjs"
 [ ! -e "$current/dist/dev.bundle.min.mjs" ] || fail "the dev CLI bundle was deleted in #4031 and must not come back"
 [ ! -e "$current/dist/internal.bundle.min.mjs" ] || fail "skills-only internal plugin must not ship a bundle"
-for skill in afk store capture bootstrap; do
-  [ -f "$host/skills/$skill/SKILL.md" ] || fail "OpenCode host is missing skill $skill"
+dev_manifest="$current/plugins/dev/.claude-plugin/plugin.json"
+expected_skills=(store capture bootstrap)
+if jq -e '.skills | index("./skills/core/build") != null' "$dev_manifest" >/dev/null; then
+  expected_skills+=(decide issue build diagnose prove review-pr open-pr ready-pr)
+  [ ! -e "$host/skills/afk/SKILL.md" ] || fail "daily profile exposes the operator afk skill"
+  if compgen -G "$host/plugins/redskills-dev-*.ts" >/dev/null; then
+    fail "daily profile installed automatic Dev session modules"
+  fi
+else
+  expected_skills+=(afk)
+  [ -f "$host/plugins/redskills-dev-pre-tool-use.ts" ] || fail "operator profile has no pre-tool guards"
+fi
+for skill in "${expected_skills[@]}"; do
+  [ -f "$host/skills/$skill/SKILL.md" ] || fail "OpenCode host is missing skill '$skill'"
 done
-ls "$host/plugins"/redskills-dev-*.ts >/dev/null 2>&1 || fail "OpenCode host has no dev hook modules"
 # A fresh host gets opencode.json; an existing opencode.jsonc is kept as the name.
 host_cfg="$host/opencode.json"
 [ -f "$host/opencode.jsonc" ] && host_cfg="$host/opencode.jsonc"

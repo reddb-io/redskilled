@@ -151,8 +151,9 @@ export function writeEmit(plan: EmitPlan, options: EmitOptions): void {
     // These generated adapters belonged to the old Dev profile. A new profile can
     // drop either event while reusing the same output directory.
     if (existsSync(join(options.pluginsRoot, plugin, "worker-hooks"))) {
-      for (const target of ["plugin/session-start.ts", "plugin/pre-tool-use.ts"]) {
-        if (!hooks.some(hook => hook.target === target)) {
+      const activeModules = new Set([...hooks, ...statusline].map(module => module.target));
+      for (const target of ["plugin/session-start.ts", "plugin/pre-tool-use.ts", "plugin/session-status.ts"]) {
+        if (!activeModules.has(target)) {
           rmSync(join(pluginRoot, ".opencode", target), { force: true });
         }
       }
