@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "@reddb-io/shared/dev-skill-catalog.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -512,7 +513,8 @@ function collectMcpLoadReport(
 // ---------- check 17: ask-red router coverage sync ----------
 
 function readRegisteredDevSkills(root: string): string[] | undefined {
-  const text = readOptionalText(join(root, "plugins", "dev", ".claude-plugin", "plugin.json"));
+  const devRoot = join(root, "plugins", "dev");
+  const text = readOptionalText(operatorSkillCatalogPath(devRoot));
   if (!text) return undefined;
   try {
     const skills = (JSON.parse(text) as { skills?: unknown }).skills;

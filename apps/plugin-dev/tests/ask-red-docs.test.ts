@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,7 +10,7 @@ async function readRepoFile(path: string): Promise<string> {
 }
 
 async function readDevManifest(): Promise<{ skills: string[] }> {
-  const raw = await readRepoFile("plugins/dev/.claude-plugin/plugin.json");
+  const raw = await readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8");
   return JSON.parse(raw) as { skills: string[] };
 }
 

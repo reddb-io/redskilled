@@ -65,6 +65,9 @@ export function planPluginStatusline(pluginsRoot: string, plugin: string): Statu
   // subcommand in their tree). The check is `plugin === "dev"`
   // — a future slice may extend this to the other plugins.
   if (plugin !== "dev") return [];
+  // Split catalogs expose fleet status on demand. The catalog version can
+  // differ from the runtime version, so it cannot pin an npm status producer.
+  if (existsSync(join(pluginsRoot, plugin, "redskilled-skills.json"))) return [];
 
   const { version } = resolveDevPluginVersion(pluginsRoot);
   const warnings: string[] = [];

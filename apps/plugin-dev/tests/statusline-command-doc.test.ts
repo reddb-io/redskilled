@@ -281,7 +281,7 @@ describe("daemon bundle resolution (#3074)", () => {
     expect(statuslineGlobResolves(daemonHalf, leanMinted)).toBe(false);
     // `""` yields the segments below the operator home, which is exactly the
     // part the shell spells after its own `"$HOME"`.
-    expect(body).toContain(`${redskilledStableBundleDir("")}/redskilled-`);
+    expect(body).toContain(`${redskilledStableBundleDir("").replaceAll("\\", "/")}/redskilled-`);
   });
 
   it("states the absence when no renderer resolves at all", () => {

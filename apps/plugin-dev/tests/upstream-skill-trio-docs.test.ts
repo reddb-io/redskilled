@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -14,7 +15,7 @@ async function readRepoFile(path: string): Promise<string> {
 describe("upstream skill trio docs contract", () => {
   it("registers what, wizard, and to-questionnaire on every public surface", async () => {
     const [manifestRaw, rootReadme, engineeringReadme, productivityReadme, askRed] = await Promise.all([
-      readRepoFile("plugins/dev/.claude-plugin/plugin.json"),
+      readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8"),
       readRepoFile("README.md"),
       readRepoFile("plugins/dev/skills/engineering/README.md"),
       readRepoFile("plugins/dev/skills/productivity/README.md"),

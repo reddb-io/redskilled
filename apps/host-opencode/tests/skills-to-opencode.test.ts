@@ -4,7 +4,7 @@
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   listSkillFiles,
@@ -69,7 +69,7 @@ describe("listSkillFiles", () => {
     writeSkill("wiki", "---\nname: wiki\ndescription: Wiki skill\n---\n", "knowledge");
     writeSkill("draft", "---\nname: draft\ndescription: Draft skill\n---\n", "in-progress");
     const files = listSkillFiles(root, "dev");
-    const names = files.map((f) => f.split("/").slice(-2)[0]).sort();
+    const names = files.map((f) => basename(dirname(f))).sort();
     expect(names).toEqual(["afk", "ship", "wiki"]);
   });
   it("returns [] when the skills/ dir is absent", () => {

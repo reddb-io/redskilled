@@ -116,6 +116,17 @@ export function parseFrontmatter(text: string): {
 export function listSkillFiles(pluginsRoot: string, plugin: string): string[] {
   const skillsRoot = join(pluginsRoot, plugin, "skills");
   if (!existsSync(skillsRoot)) return [];
+  const pluginRoot = join(pluginsRoot, plugin);
+  if (existsSync(join(pluginRoot, "redskilled-skills.json"))) {
+    // The other buckets are shipped for Workers and explicit operator workflows.
+    const manifest = JSON.parse(readFileSync(join(pluginRoot, ".claude-plugin", "plugin.json"), "utf8"));
+    return manifest.skills.map((entry: string) => {
+      if (typeof entry !== "string" || !/^\.\/skills\/[a-z0-9-]+\/[a-z0-9-]+$/.test(entry)) {
+        throw new Error(`Invalid public skill path in ${plugin} manifest: ${String(entry)}`);
+      }
+      return join(pluginRoot, entry, "SKILL.md");
+    });
+  }
   const out: string[] = [];
   const stack: string[] = [skillsRoot];
   while (stack.length > 0) {

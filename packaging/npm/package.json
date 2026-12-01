@@ -23,6 +23,7 @@
     "red-skills-release": "bin/red-skills-release.mjs",
     "red-skills-redskilled": "bin/red-skills-redskilled.mjs",
     "rsp": "bin/rsp.mjs",
+    "red-skills-claude-statusline": "bin/red-skills-claude-statusline.mjs",
     "red-skills-hook": "bin/red-skills-hook.mjs",
     "red-skills-resource": "bin/red-skills-resource.mjs",
     "red-skills-content": "bin/red-skills-content.mjs"

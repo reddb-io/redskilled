@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decode } from "@reddb-io/toon";
 import { describe, expect, it } from "vitest";
-import { prepareImplementerEnvironment } from "../src/runtime/implementer-environment.js";
+import { discoverImplementerCatalog, prepareImplementerEnvironment } from "../src/runtime/implementer-environment.js";
 
 function skill(
   root: string,
@@ -60,6 +60,21 @@ function plugin(
 }
 
 describe("prepareImplementerEnvironment", () => {
+  it("reads the original manifest on old installs and keeps the Worker variant of diagnose after an upgrade", () => {
+    const root = mkdtempSync(join(tmpdir(), "dev-catalog-"));
+    const legacy = "./skills/engineering/diagnose";
+    const daily = "./skills/core/diagnose";
+    const dev = plugin(root, "dev", [legacy]);
+    skill(root, "dev", "engineering", "diagnose");
+    const expected = [{ plugin: "dev", name: "diagnose", path: join(dev, legacy) }];
+    expect(discoverImplementerCatalog({ dev })).toEqual(expected);
+
+    skill(root, "dev", "core", "diagnose");
+    writeFileSync(join(dev, "redskilled-skills.json"), JSON.stringify({ skills: [legacy] }));
+    writeFileSync(join(dev, ".claude-plugin/plugin.json"), JSON.stringify({ name: "dev", skills: [daily] }));
+    expect(discoverImplementerCatalog({ dev })).toEqual(expected);
+  });
+
   it("materialises runner-native projections and a dashboard-readable metrics artifact", () => {
     const root = mkdtempSync(join(tmpdir(), "implementer-env-"));
     const plugins = join(root, "plugins");
@@ -83,13 +98,19 @@ describe("prepareImplementerEnvironment", () => {
     skill(plugins, "memory", "core", "recall");
     skill(plugins, "brain", "core", "search");
     const pluginRoots = {
-      dev: plugin(plugins, "dev", [
-        "./skills/engineering/tdd",
-        "./skills/engineering/triage",
-      ]),
+      dev: plugin(plugins, "dev", ["./skills/core/build"]),
       memory: plugin(plugins, "memory", ["./skills/core/recall"]),
       brain: plugin(plugins, "brain", ["./skills/core/search"]),
     };
+    skill(plugins, "dev", "core", "build");
+    writeFileSync(join(pluginRoots.dev, "redskilled-skills.json"), JSON.stringify({
+      skills: ["./skills/engineering/tdd", "./skills/engineering/triage"],
+    }));
+    const workerHooks = { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "red-skills-hook guard" }] }] } };
+    mkdirSync(join(pluginRoots.dev, "worker-hooks"));
+    for (const host of ["claude", "codex"]) {
+      writeFileSync(join(pluginRoots.dev, "worker-hooks", host + ".hooks.json"), JSON.stringify(workerHooks));
+    }
     const ticks = [0, 8, 10, 13];
     const attemptDir = join(root, "attempt");
     mkdirSync(attemptDir);
@@ -141,6 +162,11 @@ describe("prepareImplementerEnvironment", () => {
       ),
     ) as { skills: string[] };
     expect(devManifest.skills).toEqual(["./skills/engineering/tdd"]);
+    const projectedDev = prepared.runtime.claudePluginDirs[0];
+    for (const host of ["claude", "codex"]) {
+      const manifest = JSON.parse(readFileSync(join(projectedDev, "." + host + "-plugin/plugin.json"), "utf8"));
+      expect(JSON.parse(readFileSync(join(projectedDev, manifest.hooks), "utf8"))).toEqual(workerHooks);
+    }
     expect(
       existsSync(
         join(

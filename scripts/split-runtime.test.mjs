@@ -8,6 +8,7 @@ const root = resolve(import.meta.dirname, '..');
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(),'split-runtime-'));
   cpSync(join(root,'packaging/npm/bin'),join(dir,'bin'),{recursive:true});
+  cpSync(join(root, 'packages/build-info/index.mjs'), join(dir, 'bin/build-info.mjs'));
   mkdirSync(join(dir,'runtime/plugins/dev/hooks'),{recursive:true});
   cpSync(join(root,'runtime/hook-routes.json'),join(dir,'runtime/hook-routes.json'));
   writeFileSync(join(dir,'package.json'),'{"type":"module","version":"4.5.0"}');
@@ -57,4 +58,21 @@ test('content accepts compatible runtime patches and refuses a missing or newer 
    assert.throws(()=>verifyRuntime(dir,{CODEX_PLUGIN_ROOT:plugin}),/Skills require/);
   }
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('compact Claude footer uses only available session fields and stays quiet on invalid input', () => {
+  const command = join(root, 'packaging/npm/bin/red-skills-claude-statusline.mjs');
+  const render = (input) => {
+    const result = spawnSync(process.execPath, [command], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    return result.stdout;
+  };
+  assert.equal(render(JSON.stringify({
+    model: { display_name: 'Sonnet' }, workspace: { current_dir: 'C:/work/api' },
+    context_window: { used_percentage: 26.7 },
+  })), 'Sonnet · api · ctx 27%\n');
+  assert.equal(render('{"cwd":"/work/api","context_window":{"used_percentage":0}}'), 'api · ctx 0%\n');
+  assert.equal(render('{}'), '');
+  assert.equal(render('{'), '');
 });

@@ -2,13 +2,13 @@
  * Tests for `statusline.ts` — the Slice 4 planner that emits
  * the `session-status.ts` opencode plugin module (ADR 0080).
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { planPluginStatusline } from "../src/statusline.js";
 
-const REAL_PLUGINS = new URL("../../..", import.meta.url).pathname + "plugins";
+const REAL_PLUGINS = join(import.meta.dirname, "../../../plugins");
 
 let root: string;
 beforeEach(() => {
@@ -20,8 +20,7 @@ afterEach(() => {
 
 function writeFile(rel: string, body: string): void {
   const abs = join(root, rel);
-  const dir = abs.substring(0, abs.lastIndexOf("/"));
-  require("node:fs").mkdirSync(dir, { recursive: true });
+  mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, body, "utf8");
 }
 
@@ -62,6 +61,16 @@ describe("planPluginStatusline (ADR 0080)", () => {
     // lives in the same checkout the user is running from).
     expect(plan.source).toContain("REDSKILLED_VERSION");
     expect(plan.source).toContain("red-skills-redskilled statusline");
+  });
+});
+
+describe("split Dev profiles", () => {
+  it("leaves fleet telemetry on demand in both split profiles", () => {
+    writeFile("dev/redskilled-skills.json", JSON.stringify({ skills: ["./skills/engineering/afk"] }));
+    for (const version of ["5.0.0", "5.0.0-legacy"]) {
+      writeFile("dev/.claude-plugin/plugin.json", JSON.stringify({ name: "dev", version }));
+      expect(planPluginStatusline(root, "dev")).toEqual([]);
+    }
   });
 });
 
@@ -111,8 +120,12 @@ describe("session-status module shape", () => {
 });
 
 describe("planPluginStatusline against the real source tree", () => {
-  it("emits a working session-status module for the dev plugin", () => {
+  it("follows the installed Dev profile", () => {
     const plans = planPluginStatusline(REAL_PLUGINS, "dev");
+    if (existsSync(join(REAL_PLUGINS, "dev/redskilled-skills.json"))) {
+      expect(plans).toEqual([]);
+      return;
+    }
     expect(plans.length).toBe(1);
     expect(plans[0]!.warnings).toEqual([]);
     expect(plans[0]!.source).toContain("red-skills-redskilled statusline");

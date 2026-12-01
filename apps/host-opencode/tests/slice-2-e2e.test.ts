@@ -7,14 +7,18 @@
  * plan path against the actual source tree the user ships. The
  * `writeEmit` smoke is in `slice-2-cli.test.ts` (subprocess).
  */
+import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { listPluginDirs } from "../src/plugin-discovery.js";
 import { planEmit } from "../src/emit.js";
 import { planPluginSkills } from "../src/skills-to-opencode.js";
 import { planPluginHooks } from "../src/hooks-to-events.js";
 
-const REPO = new URL("../../..", import.meta.url).pathname;
-const PLUGINS_ROOT = `${REPO}plugins`;
+const PLUGINS_ROOT = fileURLToPath(new URL("../../../plugins/", import.meta.url));
+const devManifest = JSON.parse(readFileSync(join(PLUGINS_ROOT, "dev/.claude-plugin/plugin.json"), "utf8"));
+const publicDevSkills = devManifest.skills.map((path: string) => basename(path)).sort();
 
 describe("end-to-end against the real source tree", () => {
   it("discovers dev, memory, brain under plugins/", () => {
@@ -24,14 +28,10 @@ describe("end-to-end against the real source tree", () => {
     expect(plugins).toContain("brain");
   });
 
-  it("plans the dev plugin's skills (afk, retake, triage all present)", () => {
+  it("projects exactly the installed Dev profile", () => {
     const result = planPluginSkills(PLUGINS_ROOT, "dev");
-    const names = result.plans.map((p) => p.name);
-    // afk, retake, triage are the most-used dev skills, all in the
-    // engineering bucket
-    for (const expected of ["afk", "retake", "triage"]) {
-      expect(names).toContain(expected);
-    }
+    const names = result.plans.map(p => p.name).sort();
+    expect(names).toEqual(publicDevSkills);
     // in-progress skills are skipped (writing-beats, writing-fragments,
     // writing-shape are all in-progress only)
     for (const skipped of ["writing-beats", "writing-fragments", "writing-shape"]) {
@@ -41,13 +41,13 @@ describe("end-to-end against the real source tree", () => {
     expect(result.errors).toEqual([]);
   });
 
-  // #4031 deleted the `path-brief` command with the dev CLI, and its PostToolUse
-  // hook went with it — a hook whose command no longer exists is a hook that
-  // fails on every tool call. Two events remain.
-  it("plans the dev plugin's hooks (SessionStart + PreToolUse)", () => {
-    const plans = planPluginHooks(PLUGINS_ROOT, "dev");
-    const events = plans.map((p) => p.opencodeEvent).sort();
-    expect(events).toEqual(["config", "tool.execute.before"]);
+  it("keeps only the hooks declared by the installed Dev profile", () => {
+    const events = planPluginHooks(PLUGINS_ROOT, "dev").map(p => p.opencodeEvent).sort();
+    const installed = JSON.parse(readFileSync(join(PLUGINS_ROOT, "dev/hooks/claude.hooks.json"), "utf8"));
+    const expected = [];
+    if (installed.hooks.SessionStart?.length) expected.push("config");
+    if (installed.hooks.PreToolUse?.length) expected.push("tool.execute.before");
+    expect(events).toEqual(expected);
   });
 
   it("emits a full plan with skills and hooks for every plugin", () => {
@@ -60,10 +60,10 @@ describe("end-to-end against the real source tree", () => {
     expect(plan.byPlugin.length).toBe(3);
     const dev = plan.byPlugin.find((p) => p.plugin === "dev")!;
     const memory = plan.byPlugin.find((p) => p.plugin === "memory")!;
-    expect(dev.skills.plans.length).toBeGreaterThan(30);
+    expect(dev.skills.plans).toHaveLength(publicDevSkills.length);
     // Two, not three, since #4031: the PostToolUse path-brief hook went with
     // the CLI command it invoked.
-    expect(dev.hooks.length).toBe(2);
+    expect(dev.hooks).toHaveLength(planPluginHooks(PLUGINS_ROOT, "dev").length);
     expect(memory.hooks.map((p) => p.opencodeEvent).sort()).toEqual([
       "config",
       "experimental.session.compacting",

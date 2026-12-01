@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "@reddb-io/shared/dev-skill-catalog.js";
 import {
   cpSync,
   existsSync,
@@ -7,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { homedir } from "node:os";
 import { projectImplementerEnvironment } from "@reddb-io/worker/engine";
 import { pluginMcpDeclaration } from "@reddb-io/shared/optional-mcp.js";
@@ -76,7 +77,9 @@ export function discoverImplementerCatalog(
   return IMPLEMENTER_PLUGIN_NAMES.flatMap((plugin) => {
     const root = pluginRoots[plugin];
     if (!root) return [];
-    const manifest = readManifest(root, "claude");
+    const manifest: PluginManifest = plugin === "dev"
+      ? JSON.parse(readFileSync(operatorSkillCatalogPath(root), "utf8"))
+      : readManifest(root, "claude");
     return (manifest.skills ?? []).flatMap((entry) =>
       skillDirs(join(root, entry)).map((path) => {
         const skillFile = join(path, "SKILL.md");
@@ -161,8 +164,10 @@ function writeProjectedPlugin(
 ): void {
   rmSync(targetRoot, { recursive: true, force: true });
   cpSync(sourceRoot, targetRoot, { recursive: true, dereference: true });
+  // A projected plugin has its own restricted catalog.
+  rmSync(join(targetRoot, "redskilled-skills.json"), { force: true });
   const relativeSkills = skills.map(
-    (skill) => `./${relative(sourceRoot, skill.path)}`,
+    (skill) => `./${relative(sourceRoot, skill.path).split(sep).join("/")}`,
   );
   const selectedSkillPaths = new Set(
     skills.map((skill) => relative(sourceRoot, skill.path)),
@@ -176,8 +181,16 @@ function writeProjectedPlugin(
     }
   }
   for (const host of ["claude", "codex"] as const) {
+    const hookFile = `${host}.hooks.json`;
+    const workerHooks = join(sourceRoot, "worker-hooks", hookFile);
+    const hasWorkerHooks = plugin === "dev" && existsSync(workerHooks);
+    if (hasWorkerHooks) {
+      mkdirSync(join(targetRoot, "hooks"), { recursive: true });
+      cpSync(workerHooks, join(targetRoot, "hooks", hookFile));
+    }
     const manifest = {
       ...readManifest(sourceRoot, host),
+      ...(hasWorkerHooks ? { hooks: `./hooks/${hookFile}` } : {}),
       skills: relativeSkills,
     };
     const target = join(targetRoot, `.${host}-plugin`, "plugin.json");

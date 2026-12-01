@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -14,7 +15,7 @@ async function readRepoFile(path: string): Promise<string> {
 describe("writing-for-agents docs contract (#3433)", () => {
   it("registers the renamed skill in every public and generated surface", async () => {
     const [manifest, rootReadme, bucketReadme, router, claude, sidecar, packaged] = await Promise.all([
-      readRepoFile("plugins/dev/.claude-plugin/plugin.json"),
+      readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8"),
       readRepoFile("README.md"),
       readRepoFile("plugins/dev/skills/productivity/README.md"),
       readRepoFile("plugins/dev/skills/engineering/ask-red/SKILL.md"),

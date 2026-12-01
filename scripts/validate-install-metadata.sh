@@ -43,6 +43,18 @@ validate_plugin() {
   jq -r '.skills[]' "$dir/.claude-plugin/plugin.json" \
     | sort > "$tmp/claude-skills"
 
+  if [[ -f "$dir/redskilled-skills.json" ]]; then
+    jq -r '.skills[]' "$dir/redskilled-skills.json" | sort > "$tmp/operator-skills"
+    grep -vF './skills/core/' "$tmp/published-skills" > "$tmp/operator-on-disk"
+    diff -u "$tmp/operator-on-disk" "$tmp/operator-skills" || fail "$plugin: incomplete operator catalog"
+    if jq -e '.version | endswith("-legacy") or endswith(".legacy")' "$dir/.claude-plugin/plugin.json" >/dev/null; then
+      cp "$tmp/operator-skills" "$tmp/published-skills"
+    else
+      grep -F './skills/core/' "$tmp/published-skills" > "$tmp/daily-skills"
+      cp "$tmp/daily-skills" "$tmp/published-skills"
+    fi
+  fi
+
   diff -u "$tmp/published-skills" "$tmp/claude-skills" \
     || fail "$plugin: Claude plugin skill list is out of sync"
 
@@ -229,8 +241,13 @@ validate_dev_installed_hooks() {
   for host in claude codex; do
     cmd="$(jq -r '.hooks.SessionStart[0].hooks[0].command // empty' "plugins/dev/hooks/$host.hooks.json")"
     route="dev/$host/SessionStart/0"
-    [[ "$cmd" == "red-skills-hook $route" ]] \
-      || fail "dev: $host SessionStart must invoke the installed readiness route"
+    if [[ -d plugins/dev/worker-hooks ]]; then
+      [[ -z "$cmd" ]] || fail "dev: unexpected $host SessionStart in the new profile"
+      jq -e '.hooks | keys == ["PreToolUse"]' "plugins/dev/worker-hooks/$host.hooks.json" >/dev/null \
+        || fail "dev: missing $host Worker pre-tool guards"
+    else
+      [[ "$cmd" == "red-skills-hook $route" ]] || fail "dev: missing legacy $host readiness hook"
+    fi
     out="$(CLAUDE_PLUGIN_ROOT="$REPO/plugins/dev" CODEX_PLUGIN_ROOT="$REPO/plugins/dev" node "$root/bin/red-skills-hook.mjs" "$route" <<<"$payload")"
     [[ "$out" == "{}" ]] \
       || fail "dev: $host SessionStart readiness must print exactly {}"

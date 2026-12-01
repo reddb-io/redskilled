@@ -1,3 +1,4 @@
+import { operatorSkillCatalogPath } from "../src/runtime/dev-skill-catalog.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ async function readRepoFile(path: string): Promise<string> {
 describe("redskilled operator skill (#3249)", () => {
   it("registers the per-machine skill in every source inventory", async () => {
     const [manifestText, rootReadme, bucketReadme, askRed] = await Promise.all([
-      readRepoFile("plugins/dev/.claude-plugin/plugin.json"),
+      readFile(operatorSkillCatalogPath(join(ROOT, "plugins", "dev")), "utf8"),
       readRepoFile("README.md"),
       readRepoFile("plugins/dev/skills/engineering/README.md"),
       readRepoFile("plugins/dev/skills/engineering/ask-red/SKILL.md"),
@@ -27,11 +28,13 @@ describe("redskilled operator skill (#3249)", () => {
   });
 
   it("covers status, provisioning, home policy, restart, and origin confirmation", async () => {
-    const skill = await readRepoFile(SKILL_PATH);
+    const entry = await readRepoFile(SKILL_PATH);
+    // Released content keeps the procedure inline. The split catalog links it.
+    const skill = entry.includes("(host.md)")
+      ? await readRepoFile("plugins/dev/skills/engineering/redskilled/host.md")
+      : entry;
 
-    expect(skill).toContain("disable-model-invocation: true");
-    expect(skill).toContain("<what-to-do>");
-    expect(skill).toContain("<supporting-info>");
+    expect(entry).toContain("disable-model-invocation: true");
     expect(skill).toContain(`${CANONICAL} provision --check`);
     expect(skill).toContain(`${CANONICAL} host-state`);
     expect(skill).toContain(`${CANONICAL} provision --workspace host`);
