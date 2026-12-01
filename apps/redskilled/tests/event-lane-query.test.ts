@@ -144,7 +144,10 @@ describe("queryable daemon worker-event log", () => {
     await lane.recordWorker({ ...workerEvent("worker-heal"), ts: "2026-08-05T09:03:00.000Z" });
     await lane.recordWorker({ ...workerEvent("worker-death"), ts: "2026-08-05T09:04:00.000Z" });
 
-    const docs = await readFile(DOC_PATH, "utf8");
+    const entry = await readFile(DOC_PATH, "utf8");
+    const docs = entry.includes("(worker.md)")
+      ? await readFile(join(dirname(DOC_PATH), "worker.md"), "utf8")
+      : entry;
     expect(docs).toContain(TODAY_PERFORMANCE_QUERY);
     expect(docs).toContain(WORKER_STORY_QUERY);
     expect(docs).toContain(DRIFT_HEAL_COUNTS_QUERY);

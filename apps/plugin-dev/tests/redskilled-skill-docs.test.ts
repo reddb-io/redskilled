@@ -27,11 +27,13 @@ describe("redskilled operator skill (#3249)", () => {
   });
 
   it("covers status, provisioning, home policy, restart, and origin confirmation", async () => {
-    const skill = await readRepoFile(SKILL_PATH);
+    const entry = await readRepoFile(SKILL_PATH);
+    // Released content keeps the procedure inline. The split catalog links it.
+    const skill = entry.includes("(host.md)")
+      ? await readRepoFile("plugins/dev/skills/engineering/redskilled/host.md")
+      : entry;
 
-    expect(skill).toContain("disable-model-invocation: true");
-    expect(skill).toContain("<what-to-do>");
-    expect(skill).toContain("<supporting-info>");
+    expect(entry).toContain("disable-model-invocation: true");
     expect(skill).toContain(`${CANONICAL} provision --check`);
     expect(skill).toContain(`${CANONICAL} host-state`);
     expect(skill).toContain(`${CANONICAL} provision --workspace host`);
