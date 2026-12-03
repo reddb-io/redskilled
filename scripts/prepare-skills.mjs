@@ -38,6 +38,8 @@ try {
     const manifestPath = join(root, 'plugins/dev/.claude-plugin/plugin.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     manifest.skills = JSON.parse(readFileSync(legacyPath, 'utf8')).skills;
+    const agentDir = join(root, 'plugins/dev/worker-agents');
+    if (existsSync(agentDir)) cpSync(agentDir, join(root, 'plugins/dev/agents'), { recursive: true });
     const guardDir = join(root, 'plugins/dev/worker-hooks');
     if (existsSync(guardDir)) {
       cpSync(guardDir, join(root, 'plugins/dev/hooks'), { recursive: true });

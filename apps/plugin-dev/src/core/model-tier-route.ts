@@ -143,8 +143,10 @@ export function routeModelTier(
   const subagentType = readSubagentType(input);
   if (!subagentType) return { kind: "noop" };
 
-  const declaredTier = TIER_AGENT_TIERS[subagentType];
-  if (!declaredTier) return adviceNoop(options.advice);
+  // Claude qualifies plugin agents with their plugin name. Older callers use the bare ID.
+  const agentName = subagentType.replace(/^dev:/, "");
+  if (!Object.hasOwn(TIER_AGENT_TIERS, agentName)) return adviceNoop(options.advice);
+  const declaredTier = TIER_AGENT_TIERS[agentName];
 
   const tier = options.adoptAdvice && options.advice ? options.advice.recommendedTier : declaredTier;
   const resolved = resolveTier(config, "claude", tier);

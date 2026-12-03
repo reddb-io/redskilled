@@ -181,6 +181,11 @@ async function stagePackage({ root, pluginDir, claudePlugin, packagingDir, misma
 
   // 2b. Stage the rest of the plugin definition (manifests, hooks, agents,
   // scripts, .mcp.json, docs) so the package IS the plugin, not a skills excerpt.
+  const stagedAgents = join(targetDir, "agents");
+  if (existsSync(stagedAgents) && !existsSync(join(pluginRoot, "agents"))) {
+    if (check) mismatches.push({ path: stagedAgents, bytes: "", note: ["obsolete agent directory"] });
+    else await rm(stagedAgents, { recursive: true, force: true });
+  }
   for (const { name: entry, directory } of definitionEntries) {
     const source = join(pluginRoot, entry);
     const target = join(targetDir, entry);

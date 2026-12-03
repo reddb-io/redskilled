@@ -108,6 +108,11 @@ describe("prepareImplementerEnvironment", () => {
     }));
     const workerHooks = { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "red-skills-hook guard" }] }] } };
     mkdirSync(join(pluginRoots.dev, "worker-hooks"));
+    mkdirSync(join(pluginRoots.dev, "worker-agents"));
+    const tierAgents = ["simple-code", "complex-code", "validate"];
+    for (const name of tierAgents) {
+      writeFileSync(join(pluginRoots.dev, "worker-agents", name + ".md"), `---\nname: ${name}\n---\n`);
+    }
     for (const host of ["claude", "codex"]) {
       writeFileSync(join(pluginRoots.dev, "worker-hooks", host + ".hooks.json"), JSON.stringify(workerHooks));
     }
@@ -163,6 +168,11 @@ describe("prepareImplementerEnvironment", () => {
     ) as { skills: string[] };
     expect(devManifest.skills).toEqual(["./skills/engineering/tdd"]);
     const projectedDev = prepared.runtime.claudePluginDirs[0];
+    expect(existsSync(join(pluginRoots.dev, "agents"))).toBe(false);
+    for (const name of tierAgents) {
+      expect(readFileSync(join(projectedDev, "agents", name + ".md"), "utf8"))
+        .toBe(readFileSync(join(pluginRoots.dev, "worker-agents", name + ".md"), "utf8"));
+    }
     for (const host of ["claude", "codex"]) {
       const manifest = JSON.parse(readFileSync(join(projectedDev, "." + host + "-plugin/plugin.json"), "utf8"));
       expect(JSON.parse(readFileSync(join(projectedDev, manifest.hooks), "utf8"))).toEqual(workerHooks);
