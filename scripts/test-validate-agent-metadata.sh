@@ -61,6 +61,31 @@ expect_fail codex-declares-agents        "$FIX_ROOT/invalid/codex-declares-agent
 expect_fail unknown-key                  "$FIX_ROOT/invalid/unknown-key"                  "unknown frontmatter key"
 expect_fail empty-agents-dir             "$FIX_ROOT/invalid/empty-agents-dir"             "agents/ exists but is empty"
 
+profiles=$(mktemp -d)
+trap 'rm -rf "$profiles"' EXIT
+dev="$profiles/dev"
+mkdir -p "$dev/.claude-plugin" "$dev/worker-agents"
+echo '{"skills":[]}' > "$dev/redskilled-skills.json"
+echo '{"version":"5.0.0"}' > "$dev/.claude-plugin/plugin.json"
+while read -r name model effort; do
+  printf '%s\n' '---' "name: $name" 'description: A tier agent.' "model: $model" '---' "effort: $effort" > "$dev/worker-agents/$name.md"
+done <<'TIERS'
+validate haiku low
+simple-code sonnet high
+complex-code opus medium
+TIERS
+expect_pass daily-dev "$dev"
+cp -R "$dev/worker-agents" "$dev/agents"
+expect_fail daily-leaks-tier "$dev" "daily Dev exposes tier agent"
+echo '{"version":"5.0.0-legacy"}' > "$dev/.claude-plugin/plugin.json"
+expect_pass legacy-dev "$dev"
+echo 'unexpected change' >> "$dev/agents/validate.md"
+expect_fail legacy-agent-drift "$dev" "differs from its operator projection"
+rm "$dev/worker-agents/simple-code.md"
+echo '{"version":"5.0.0"}' > "$dev/.claude-plugin/plugin.json"
+rm -r "$dev/agents"
+expect_fail missing-worker-agent "$dev" "must declare name: simple-code"
+
 rm -f /tmp/.agent-meta-out
 
 if [ "$fail_count" -ne 0 ]; then
