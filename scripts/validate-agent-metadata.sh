@@ -125,13 +125,10 @@ frontmatter_value() {
 }
 
 require_agent() {
-  local plugin_dir="$1"
-  local file_name="$2"
-  local model="$3"
-  local effort="$4"
-  local file="$plugin_dir/agents/$file_name"
+  local file="$1" model="$2" effort="$3"
 
-  [ -f "$file" ] || fail "$plugin_dir: missing required tier agent agents/$file_name"
+  [ -f "$file" ] || fail "missing required tier agent $file"
+  validate_agent_file "$file"
   [ "$(frontmatter_value "$file" model)" = "$model" ] \
     || fail "$file: model frontmatter must be '$model'"
   grep -Eq "effort:[[:space:]]*$effort" "$file" \
@@ -140,10 +137,25 @@ require_agent() {
 
 validate_dev_tier_agents() {
   local plugin_dir="$1"
+  local dir="$plugin_dir/agents"
+  if [[ -f "$plugin_dir/redskilled-skills.json" ]]; then
+    dir="$plugin_dir/worker-agents"
+    local version name
+    version=$(jq -er '.version' "$plugin_dir/.claude-plugin/plugin.json")
+    for name in validate simple-code complex-code; do
+      [[ "$(frontmatter_value "$dir/$name.md" name)" == "$name" ]] || fail "$dir/$name.md must declare name: $name"
+      case "$version" in
+        *-legacy|*.legacy)
+          cmp -s "$dir/$name.md" "$plugin_dir/agents/$name.md" || fail "$name differs from its operator projection" ;;
+        *)
+          [[ ! -e "$plugin_dir/agents/$name.md" ]] || fail "daily Dev exposes tier agent $name" ;;
+      esac
+    done
+  fi
 
-  require_agent "$plugin_dir" validate.md haiku low
-  require_agent "$plugin_dir" simple-code.md sonnet high
-  require_agent "$plugin_dir" complex-code.md opus medium
+  require_agent "$dir/validate.md" haiku low
+  require_agent "$dir/simple-code.md" sonnet high
+  require_agent "$dir/complex-code.md" opus medium
 }
 
 for plugin_dir in "${PLUGIN_DIRS[@]}"; do
