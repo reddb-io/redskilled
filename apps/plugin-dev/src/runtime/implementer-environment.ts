@@ -164,6 +164,10 @@ function writeProjectedPlugin(
 ): void {
   rmSync(targetRoot, { recursive: true, force: true });
   cpSync(sourceRoot, targetRoot, { recursive: true, dereference: true });
+  const workerAgents = join(sourceRoot, "worker-agents");
+  if (plugin === "dev" && existsSync(workerAgents)) {
+    cpSync(workerAgents, join(targetRoot, "agents"), { recursive: true, dereference: true });
+  }
   // A projected plugin has its own restricted catalog.
   rmSync(join(targetRoot, "redskilled-skills.json"), { force: true });
   const relativeSkills = skills.map(

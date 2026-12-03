@@ -98,6 +98,14 @@ describe("routeModelTier — scope", () => {
       "complex-code": "complex",
     });
   });
+  it.each(["simple-code", "complex-code", "validate"])("routes dev:%s like its legacy ID", (name) => {
+    for (const id of [name, `dev:${name}`]) {
+      expect(routeModelTier(task({ subagent_type: id }), defaults())).toMatchObject({
+        kind: "rewrite", tier: TIER_AGENT_TIERS[name], updatedInput: { subagent_type: id },
+      });
+    }
+    expect(routeModelTier(task({ subagent_type: `other:${name}` }), defaults())).toEqual({ kind: "noop" });
+  });
 });
 
 describe("routeModelTier — rewrite (path a)", () => {

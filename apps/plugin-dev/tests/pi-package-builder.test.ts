@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
@@ -165,6 +165,11 @@ description: Test init skill.
     await writeJson(join(root, "plugins/dev/redskilled-skills.json"), {
       skills: ["./skills/misc/worker-helper"],
     });
+    // Reuse the output directory of an earlier release that exposed tier agents.
+    await mkdir(join(root, "packaging/pi/dev/agents"), { recursive: true });
+    await writeFile(join(root, "packaging/pi/dev/agents/validate.md"), "# validate");
+    await mkdir(join(root, "plugins/dev/worker-agents"), { recursive: true });
+    await writeFile(join(root, "plugins/dev/worker-agents/validate.md"), "# validate");
     await buildPiPackages({ root });
 
     // npm-ready package.json shape
@@ -206,6 +211,10 @@ description: Test init skill.
     expect(await readFile(join(root, "packaging/pi/dev/skills/misc/worker-helper/SKILL.md"), "utf8"))
       .toBe("# Worker helper");
     expect(devPkg.files).toContain("redskilled-skills.json");
+    expect(devPkg.files).toContain("worker-agents/**/*");
+    expect(devPkg.files).not.toContain("agents/**/*");
+    await expect(stat(join(root, "packaging/pi/dev/agents"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(join(root, "packaging/pi/dev/worker-agents/validate.md"), "utf8")).toBe("# validate");
     expect(devPkg.pi.skills).toEqual([
       "./skills/engineering/*/SKILL.md",
       "./skills/knowledge/*/SKILL.md",
